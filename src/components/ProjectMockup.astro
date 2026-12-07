@@ -1,0 +1,172 @@
+---
+interface Props {
+  title: string;
+  theme?: 'cobalt' | 'emerald' | 'amber' | 'violet' | 'obsidian';
+  variant?: 'dashboard' | 'workspace' | 'system' | 'commerce' | 'telemetry';
+  urlLabel?: string;
+  compact?: boolean;
+}
+
+const {
+  title,
+  theme = 'cobalt',
+  variant = 'dashboard',
+  urlLabel = 'app.product.dev',
+  compact = false,
+} = Astro.props;
+
+const paletteMap = {
+  cobalt: {
+    bg: 'from-slate-950 via-blue-950 to-slate-900',
+    accent: 'bg-blue-500',
+    pill: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
+    bar: 'bg-blue-400',
+  },
+  emerald: {
+    bg: 'from-zinc-950 via-emerald-950 to-zinc-900',
+    accent: 'bg-emerald-500',
+    pill: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+    bar: 'bg-emerald-400',
+  },
+  amber: {
+    bg: 'from-stone-950 via-amber-950/70 to-stone-900',
+    accent: 'bg-amber-500',
+    pill: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+    bar: 'bg-amber-400',
+  },
+  violet: {
+    bg: 'from-slate-950 via-violet-950 to-neutral-950',
+    accent: 'bg-violet-500',
+    pill: 'bg-violet-500/20 text-violet-300 border-violet-400/30',
+    bar: 'bg-violet-400',
+  },
+  obsidian: {
+    bg: 'from-zinc-950 via-neutral-900 to-black',
+    accent: 'bg-white',
+    pill: 'bg-white/10 text-zinc-200 border-white/20',
+    bar: 'bg-zinc-300',
+  },
+};
+
+const p = paletteMap[theme];
+---
+
+<div class="overflow-hidden rounded-xl border border-black/10 bg-zinc-950 shadow-xl">
+  <!-- Browser Chrome -->
+  <div class="flex items-center justify-between border-b border-white/10 bg-zinc-900/90 px-3.5 py-2">
+    <div class="flex items-center gap-1.5">
+      <span class="h-2.5 w-2.5 rounded-full bg-zinc-700"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-zinc-700"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-zinc-700"></span>
+    </div>
+    <div class="rounded-md bg-black/40 px-3 py-0.5 font-mono text-[10px] text-zinc-400">
+      {urlLabel}
+    </div>
+    <div class="w-8"></div>
+  </div>
+
+  <!-- Visual Canvas -->
+  <div class:list={['relative bg-gradient-to-br text-white', p.bg, compact ? 'p-4' : 'p-6 sm:p-8']}>
+    <div class="flex items-center justify-between mb-4">
+      <span class:list={['rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider', p.pill]}>
+        {variant}
+      </span>
+      <span class="font-mono text-[10px] text-zinc-400">{title}</span>
+    </div>
+
+    {variant === 'dashboard' && (
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="col-span-2 rounded-lg border border-white/10 bg-white/5 p-3">
+          <div class="mb-2 h-2 w-20 rounded bg-white/25"></div>
+          <div class="flex items-end gap-1.5 h-16">
+            <div class:list={['w-full rounded-t opacity-40 h-6', p.bar]}></div>
+            <div class:list={['w-full rounded-t opacity-60 h-10', p.bar]}></div>
+            <div class:list={['w-full rounded-t opacity-50 h-8', p.bar]}></div>
+            <div class:list={['w-full rounded-t opacity-85 h-14', p.bar]}></div>
+            <div class:list={['w-full rounded-t h-16', p.bar]}></div>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2.5">
+          <div class="flex-1 rounded-lg border border-white/10 bg-white/5 p-2.5">
+            <div class="h-1.5 w-10 rounded bg-white/20 mb-2"></div>
+            <div class="text-sm font-semibold font-mono">99.98%</div>
+          </div>
+          <div class="flex-1 rounded-lg border border-white/10 bg-white/5 p-2.5">
+            <div class="h-1.5 w-10 rounded bg-white/20 mb-2"></div>
+            <div class="text-sm font-semibold font-mono">14ms</div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {variant === 'workspace' && (
+      <div class="grid grid-cols-12 gap-2.5">
+        <div class="col-span-4 rounded-lg border border-white/10 bg-white/5 p-2.5 space-y-2">
+          <div class="h-2 w-12 rounded bg-white/30"></div>
+          <div class="h-2 w-full rounded bg-white/10"></div>
+          <div class:list={['h-2 w-4/5 rounded opacity-80', p.bar]}></div>
+          <div class="h-2 w-3/4 rounded bg-white/10"></div>
+        </div>
+        <div class="col-span-8 rounded-lg border border-white/10 bg-black/30 p-3 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class:list={['h-2 w-2 rounded-full', p.accent]}></span>
+            <div class="h-2 w-28 rounded bg-white/30"></div>
+          </div>
+          <div class="h-10 rounded border border-white/10 bg-white/5 p-2">
+            <div class="h-1.5 w-3/4 rounded bg-white/20"></div>
+          </div>
+          <div class="flex gap-2">
+            <div class:list={['h-5 w-16 rounded', p.accent]}></div>
+            <div class="h-5 w-16 rounded bg-white/10"></div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {variant === 'system' && (
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="rounded-lg border border-white/10 bg-white/5 p-3">
+          <div class="text-2xl font-serif italic mb-1">Aa Bb</div>
+          <div class="font-mono text-[10px] text-zinc-400">Display / Editorial</div>
+        </div>
+        <div class="rounded-lg border border-white/10 bg-white/5 p-3 flex flex-col justify-between">
+          <div class="flex gap-1.5">
+            <span class:list={['h-5 w-5 rounded-full', p.accent]}></span>
+            <span class="h-5 w-5 rounded-full bg-white"></span>
+            <span class="h-5 w-5 rounded-full bg-zinc-700"></span>
+          </div>
+          <div class="font-mono text-[10px] text-zinc-400">Semantic Tokens</div>
+        </div>
+      </div>
+    )}
+
+    {variant === 'commerce' && (
+      <div class="grid grid-cols-3 gap-2.5">
+        {[1, 2, 3].map(() => (
+          <div class="rounded-lg border border-white/10 bg-white/5 p-2.5">
+            <div class="mb-2 h-12 rounded bg-gradient-to-br from-white/15 to-white/5"></div>
+            <div class="h-1.5 w-3/4 rounded bg-white/25 mb-1"></div>
+            <div class:list={['h-1.5 w-1/2 rounded opacity-80', p.bar]}></div>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {variant === 'telemetry' && (
+      <div class="rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-[11px] space-y-1.5">
+        <div class="flex justify-between text-zinc-400">
+          <span>edge-node-01</span>
+          <span class="text-emerald-400">200 OK · 11ms</span>
+        </div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div class:list={['h-full w-4/5 rounded-full', p.bar]}></div>
+        </div>
+        <div class="flex justify-between text-zinc-500 text-[10px]">
+          <span>LCP 0.6s</span>
+          <span>CLS 0.00</span>
+          <span>INP 18ms</span>
+        </div>
+      </div>
+    )}
+  </div>
+</div>

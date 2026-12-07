@@ -1,0 +1,53 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
+);
+---
+
+<BaseLayout title="Blog — Writing & Engineering Notes">
+  <section class="mx-auto max-w-4xl px-5 sm:px-8 pt-14 pb-20">
+    <div data-reveal>
+      <p class="font-mono text-xs uppercase tracking-widest text-muted mb-3">Journal</p>
+      <h1 class="display-lg">
+        Notes on <span class="serif-italic font-normal">craft</span> & architecture.
+      </h1>
+      <p class="mt-4 text-base text-muted leading-relaxed">
+        Essays on WebGL interactions, design systems, typography, and fast web engineering.
+      </p>
+    </div>
+
+    <div class="mt-12 divide-y divide-hairline border-y border-hairline">
+      {posts.map((post) => (
+        <a
+          href={`/blog/${post.id}`}
+          class="group block py-8 transition-colors hover:bg-white/60 px-3 -mx-3 rounded-xl"
+          data-reveal
+        >
+          <div class="flex flex-wrap items-center gap-3 font-mono text-xs text-muted">
+            <span>{post.data.tag}</span>
+            <span>·</span>
+            <span>
+              {post.data.pubDate.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </span>
+            <span>·</span>
+            <span>{post.data.readTime}</span>
+          </div>
+
+          <h2 class="mt-2.5 text-2xl font-semibold tracking-tight text-ink group-hover:opacity-70 transition-opacity">
+            {post.data.title}
+          </h2>
+          <p class="mt-2 text-sm sm:text-base text-muted leading-relaxed">
+            {post.data.description}
+          </p>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

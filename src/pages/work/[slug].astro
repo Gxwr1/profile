@@ -1,0 +1,115 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectMockup from '../../components/ProjectMockup.astro';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((project, index) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      nextProject: projects[(index + 1) % projects.length],
+    },
+  }));
+}
+
+const { project, nextProject } = Astro.props;
+const { Content } = await render(project);
+---
+
+<BaseLayout title={`${project.data.title} — Case Study`} description={project.data.summary}>
+  <article class="mx-auto max-w-4xl px-5 sm:px-8 pt-12 pb-20">
+    <a
+      href="/work"
+      class="inline-flex items-center gap-2 font-mono text-xs text-muted hover:text-ink transition-colors"
+      data-reveal
+    >
+      <span>←</span>
+      <span>Back to all work</span>
+    </a>
+
+    <header class="mt-8" data-reveal>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="rounded-full border border-hairline bg-surface px-3 py-1 font-mono text-xs text-ink">
+          {project.data.category}
+        </span>
+        <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-700">
+          {project.data.outcome}
+        </span>
+      </div>
+
+      <h1 class="display-lg">{project.data.title}</h1>
+      <p class="mt-4 text-lg text-muted leading-relaxed">{project.data.summary}</p>
+
+      <div class="mt-8 grid grid-cols-2 gap-6 border-y border-hairline py-6 sm:grid-cols-4">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-wider text-muted">Client</p>
+          <p class="mt-1 text-sm font-medium">{project.data.client}</p>
+        </div>
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-wider text-muted">Role</p>
+          <p class="mt-1 text-sm font-medium">{project.data.role}</p>
+        </div>
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-wider text-muted">Year</p>
+          <p class="mt-1 text-sm font-medium font-mono">{project.data.year}</p>
+        </div>
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-wider text-muted">Stack</p>
+          <p class="mt-1 text-sm font-medium">{project.data.stack.slice(0, 3).join(', ')}</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="my-10" data-reveal>
+      {project.data.image ? (
+        <div class="aspect-[16/9] w-full overflow-hidden border border-hairline bg-zinc-950">
+          <img
+            src={project.data.image}
+            alt={project.data.title}
+            class="h-full w-full object-cover"
+          />
+        </div>
+      ) : (
+        <ProjectMockup
+          title={project.data.title}
+          theme={project.data.theme}
+          variant={project.data.variant}
+          urlLabel={project.data.urlLabel}
+        />
+      )}
+    </div>
+
+    <div class="editorial-prose mt-10" data-reveal>
+      <Content />
+    </div>
+
+    <!-- Tech Stack Tags -->
+    <div class="mt-12 flex flex-wrap gap-2 border-t border-hairline pt-8">
+      {project.data.stack.map((tech) => (
+        <span class="rounded-full border border-hairline bg-surface px-3.5 py-1.5 font-mono text-xs text-ink">
+          {tech}
+        </span>
+      ))}
+    </div>
+
+    <!-- Next Case Study -->
+    {nextProject && nextProject.id !== project.id && (
+      <a
+        href={`/work/${nextProject.id}`}
+        class="mt-14 flex items-center justify-between rounded-2xl border border-hairline bg-surface p-7 transition-all hover:border-ink/40 hover:-translate-y-0.5"
+      >
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-muted">Next Case Study</p>
+          <h3 class="mt-1 text-xl sm:text-2xl font-semibold tracking-tight">
+            {nextProject.data.title}
+          </h3>
+        </div>
+        <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-ink text-white">
+          →
+        </span>
+      </a>
+    )}
+  </article>
+</BaseLayout>

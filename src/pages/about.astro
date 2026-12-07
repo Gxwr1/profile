@@ -1,0 +1,446 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../config/site';
+
+const chapters = [
+  { id: 'chap-profile', num: '01', label: 'Identity' },
+  { id: 'chap-internships', num: '02', label: 'Experience' },
+  { id: 'chap-education', num: '03', label: 'Education' },
+  { id: 'chap-leadership', num: '04', label: 'Leadership' },
+  { id: 'chap-credentials', num: '05', label: 'Credentials' },
+];
+---
+
+<BaseLayout title={`About — ${siteConfig.profile.fullName}`}>
+  <section class="mx-auto max-w-6xl px-5 sm:px-8 pt-10 pb-24">
+    <!-- 1. Editorial Intro + Dual White-Background Portraits -->
+    <div id="chap-profile" class="about-chapter grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center pb-20 border-b border-hairline">
+      <div class="lg:col-span-7 space-y-6">
+        <p class="font-mono text-xs uppercase tracking-[0.26em] text-muted about-step">
+          About · {siteConfig.profile.handle}
+        </p>
+        <h1 class="display-lg text-ink about-step">
+          {siteConfig.profile.fullName} — <span class="serif-italic font-normal">engineering</span> real-world AI &amp; web systems.
+        </h1>
+        <p class="text-base sm:text-lg leading-relaxed text-muted max-w-2xl about-step">
+          {siteConfig.profile.statement}
+        </p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 about-step">
+          <div
+            class="cursor-info-card border border-hairline bg-white p-4 transition-all duration-300"
+            data-info-title="Academic Standing"
+            data-info-detail="B.E. CSE (AI & ML) · 3rd Year · CGPA 8.35 at Adhiparasakthi Engineering College."
+          >
+            <p class="font-mono text-[10px] uppercase tracking-wider text-muted">Degree</p>
+            <p class="mt-1 text-sm font-semibold text-ink">CGPA 8.35</p>
+          </div>
+          <div
+            class="cursor-info-card border border-hairline bg-white p-4 transition-all duration-300"
+            data-info-title="Base Location"
+            data-info-detail="Tamil Nadu, India · IST (UTC+5:30) · Available for remote & on-site roles."
+          >
+            <p class="font-mono text-[10px] uppercase tracking-wider text-muted">Location</p>
+            <p class="mt-1 text-sm font-semibold text-ink">{siteConfig.profile.location}</p>
+          </div>
+          <div
+            class="cursor-info-card col-span-2 sm:col-span-1 border border-hairline bg-white p-4 transition-all duration-300"
+            data-info-title="Availability"
+            data-info-detail={siteConfig.profile.availability}
+          >
+            <p class="font-mono text-[10px] uppercase tracking-wider text-muted">Status</p>
+            <p class="mt-1 text-sm font-semibold text-ink">Open to Roles</p>
+          </div>
+        </div>
+
+        <div class="pt-2 flex flex-wrap gap-3 about-step">
+          <a
+            href={siteConfig.profile.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-white transition-transform duration-300 hover:-translate-y-0.5"
+          >
+            <span>Download Resume (PDF)</span>
+            <span>↗</span>
+          </a>
+          <a
+            href="/contact"
+            class="inline-flex items-center gap-2 border border-hairline bg-white px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink"
+          >
+            <span>Contact</span>
+            <span>→</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Dual White-Background Scroll-Parallax Portraits -->
+      <div class="lg:col-span-5 grid grid-cols-2 gap-4 items-start">
+        <div
+          class="about-portrait overflow-hidden border border-hairline bg-white shadow-sm will-change-transform"
+          data-parallax="-24"
+        >
+          <img
+            src={siteConfig.profile.portraits.about}
+            alt={`${siteConfig.profile.fullName} — Studio portrait`}
+            class="aspect-[3/4] w-full object-cover object-top bg-white portrait-fade-bottom transition-transform duration-700 hover:scale-105"
+          />
+        </div>
+        <div
+          class="about-portrait mt-10 overflow-hidden border border-hairline bg-white shadow-sm will-change-transform"
+          data-parallax="24"
+        >
+          <img
+            src={siteConfig.profile.portraits.casual}
+            alt={`${siteConfig.profile.fullName} — Casual portrait`}
+            class="aspect-[3/4] w-full object-cover object-top bg-white portrait-fade-bottom transition-transform duration-700 hover:scale-105"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Sequential Scroll Chapters + Live Cursor-Sense Inspector -->
+    <div class="pt-16 grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <!-- Sticky Left Chapter Rail & Live Cursor Context -->
+      <aside class="lg:col-span-4">
+        <div class="lg:sticky lg:top-24 space-y-6">
+          <div class="border border-hairline bg-surface/60 p-5">
+            <p class="font-mono text-[10px] uppercase tracking-[0.24em] text-muted mb-4">
+              Scroll Progress
+            </p>
+            <div class="relative pl-4 space-y-3 border-l border-hairline">
+              <div
+                id="about-progress-fill"
+                class="absolute left-[-1px] top-0 w-[2px] bg-ink transition-all duration-300"
+                style="height: 20%;"
+              ></div>
+              {chapters.map((ch, idx) => (
+                <a
+                  href={`#${ch.id}`}
+                  data-chapter-nav={ch.id}
+                  class:list={[
+                    'block font-mono text-xs transition-all duration-200',
+                    idx === 0 ? 'text-ink font-semibold translate-x-1' : 'text-muted hover:text-ink',
+                  ]}
+                >
+                  {ch.num} · {ch.label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <!-- Dynamic Cursor-Responsive Focus Card -->
+          <div class="border border-hairline bg-white p-5 transition-all duration-300">
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+              Cursor Sense
+            </p>
+            <h2 id="cursor-sense-title" class="mt-2 text-base font-semibold text-ink">
+              Move across cards
+            </h2>
+            <p id="cursor-sense-detail" class="mt-1.5 text-xs leading-relaxed text-muted">
+              Hover any internship, college milestone, leadership role, or certificate to inspect focused highlights.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Sequential One-by-One Chapters -->
+      <div class="lg:col-span-8 space-y-20">
+        <!-- Chapter 02: Internships -->
+        <section id="chap-internships" class="about-chapter space-y-6">
+          <div class="about-step">
+            <p class="font-mono text-xs uppercase tracking-[0.22em] text-muted">02 · Experience</p>
+            <h2 class="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
+              Industry <span class="serif-italic font-normal">internships</span>
+            </h2>
+          </div>
+
+          <div class="space-y-4">
+            {siteConfig.timeline.map((entry, idx) => (
+              <article
+                class="cursor-info-card about-step group grid grid-cols-1 sm:grid-cols-12 border border-hairline bg-white overflow-hidden transition-all duration-300 hover:border-ink/40"
+                data-info-title={`${entry.company} · ${entry.period}`}
+                data-info-detail={`${entry.role} — ${entry.summary}`}
+              >
+                {entry.photo && (
+                  <div
+                    class:list={[
+                      'sm:col-span-3 aspect-[16/9] sm:aspect-auto flex items-center justify-center border-b sm:border-b-0 sm:border-r border-hairline overflow-hidden',
+                      entry.photoBg || 'bg-white',
+                    ]}
+                  >
+                    <img
+                      src={entry.photo}
+                      alt={entry.company}
+                      loading="lazy"
+                      class:list={[
+                        'h-full w-full transition-transform duration-500 group-hover:scale-105',
+                        entry.photoContain ? 'object-contain p-5 max-h-[110px]' : 'object-cover',
+                      ]}
+                    />
+                  </div>
+                )}
+                <div class={entry.photo ? 'sm:col-span-9 p-5 sm:p-6' : 'sm:col-span-12 p-6'}>
+                  <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted">
+                    <span>{String(idx + 1).padStart(2, '0')} · {entry.company}</span>
+                    <span>{entry.period}</span>
+                  </div>
+                  <h3 class="mt-2 text-lg font-semibold text-ink">{entry.role}</h3>
+                  <p class="mt-2 text-sm text-muted leading-relaxed">{entry.summary}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <!-- Chapter 03: Education -->
+        <section id="chap-education" class="about-chapter border-t border-hairline pt-14 space-y-6">
+          <div class="about-step">
+            <p class="font-mono text-xs uppercase tracking-[0.22em] text-muted">03 · Education</p>
+            <h2 class="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
+              College &amp; <span class="serif-italic font-normal">school</span>
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {siteConfig.education.map((edu) => (
+              <article
+                class="cursor-info-card about-step group border border-hairline bg-surface/50 overflow-hidden transition-all duration-300 hover:border-ink/40 hover:bg-white"
+                data-info-title={`${edu.level} (${edu.period})`}
+                data-info-detail={`${edu.institution} — ${edu.degree} · ${edu.score}`}
+              >
+                {edu.photo && (
+                  <div class="aspect-[16/9] w-full overflow-hidden border-b border-hairline bg-white flex items-center justify-center">
+                    <img
+                      src={edu.photo}
+                      alt={edu.institution}
+                      loading="lazy"
+                      class:list={[
+                        'h-full w-full transition-transform duration-500 group-hover:scale-105',
+                        edu.photoContain ? 'object-contain p-4' : 'object-cover',
+                      ]}
+                    />
+                  </div>
+                )}
+                <div class="p-5 sm:p-6">
+                  <div class="flex items-center justify-between font-mono text-xs text-muted">
+                    <span>{edu.level} · {edu.period}</span>
+                    <span class="font-semibold text-ink">{edu.score}</span>
+                  </div>
+                  <h3 class="mt-3 text-base font-semibold text-ink">{edu.institution}</h3>
+                  <p class="mt-1.5 text-sm text-muted">{edu.degree}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <!-- Chapter 04: Leadership & Communities -->
+        <section id="chap-leadership" class="about-chapter border-t border-hairline pt-14 space-y-6">
+          <div class="about-step">
+            <p class="font-mono text-xs uppercase tracking-[0.22em] text-muted">04 · Community</p>
+            <h2 class="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
+              Leadership &amp; <span class="serif-italic font-normal">events</span>
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {siteConfig.sideProjects.map((item) => (
+              <article
+                class="cursor-info-card about-step border border-hairline bg-white p-5 transition-all duration-300 hover:border-ink/40"
+                data-info-title={`${item.title} (${item.year})`}
+                data-info-detail={item.tagline}
+              >
+                <div class="flex items-center justify-between font-mono text-[11px] text-muted">
+                  <span>{item.badge}</span>
+                  <span>{item.year}</span>
+                </div>
+                <h3 class="mt-2 text-base font-semibold text-ink">{item.title}</h3>
+                <p class="mt-1.5 text-xs text-muted leading-relaxed">{item.tagline}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <!-- Chapter 05: Credentials -->
+        <section id="chap-credentials" class="about-chapter border-t border-hairline pt-14 space-y-6">
+          <div class="about-step">
+            <p class="font-mono text-xs uppercase tracking-[0.22em] text-muted">05 · Verified</p>
+            <h2 class="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
+              Certifications
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {siteConfig.certificates.map((cert) => (
+              <article
+                class="cursor-info-card about-step border border-hairline bg-surface/50 p-5 transition-all duration-300 hover:border-ink/40 hover:bg-white"
+                data-info-title={`${cert.issuer} Credentials`}
+                data-info-detail={cert.topics}
+              >
+                <p class="font-mono text-xs uppercase tracking-wider text-muted">{cert.issuer}</p>
+                <p class="mt-2 text-sm text-ink leading-relaxed">{cert.topics}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cursor-info-card {
+    position: relative;
+    transform-style: preserve-3d;
+    background-image: radial-gradient(
+      260px circle at var(--cx, 50%) var(--cy, 50%),
+      rgba(10, 10, 11, 0.045),
+      transparent 70%
+    );
+  }
+</style>
+
+<script>
+  import gsap from 'gsap';
+
+  let aboutCleanup: (() => void) | null = null;
+
+  function initAboutExperience() {
+    if (aboutCleanup) {
+      aboutCleanup();
+      aboutCleanup = null;
+    }
+
+    const steps = Array.from(document.querySelectorAll<HTMLElement>('.about-step'));
+    const portraits = Array.from(document.querySelectorAll<HTMLElement>('.about-portrait'));
+    const chapters = Array.from(document.querySelectorAll<HTMLElement>('.about-chapter'));
+    const navLinks = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter-nav]'));
+    const progressFill = document.getElementById('about-progress-fill');
+    const infoCards = Array.from(document.querySelectorAll<HTMLElement>('.cursor-info-card'));
+    const senseTitle = document.getElementById('cursor-sense-title');
+    const senseDetail = document.getElementById('cursor-sense-detail');
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // 1. Sequential One-by-One Scroll Reveal
+    let io: IntersectionObserver | null = null;
+    if (!prefersReduced && steps.length) {
+      steps.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 0.92) {
+          el.style.opacity = '0';
+        }
+      });
+
+      io = new IntersectionObserver(
+        (entries) => {
+          const appearing = entries
+            .filter((e) => e.isIntersecting)
+            .map((e) => e.target as HTMLElement);
+          if (!appearing.length) return;
+          appearing.forEach((el) => io?.unobserve(el));
+          gsap.fromTo(
+            appearing,
+            { y: 20, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.5, stagger: 0.06, ease: 'power3.out', clearProps: 'transform' }
+          );
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      );
+      steps.forEach((el) => io?.observe(el));
+    }
+
+    // 2. Scroll Progress Rail & Portrait Parallax
+    let rafId = 0;
+    const onScrollUpdate = () => {
+      rafId = 0;
+      const vh = window.innerHeight;
+
+      if (!prefersReduced) {
+        portraits.forEach((p) => {
+          const speed = Number(p.dataset.parallax || 0);
+          const rect = p.getBoundingClientRect();
+          const norm = (rect.top + rect.height * 0.5 - vh * 0.5) / Math.max(1, vh);
+          p.style.transform = `translate3d(0, ${(norm * speed).toFixed(1)}px, 0)`;
+        });
+      }
+
+      let activeIdx = 0;
+      chapters.forEach((ch, idx) => {
+        const rect = ch.getBoundingClientRect();
+        if (rect.top <= vh * 0.45) activeIdx = idx;
+      });
+
+      navLinks.forEach((link, idx) => {
+        const isCurrent = idx === activeIdx;
+        link.classList.toggle('text-ink', isCurrent);
+        link.classList.toggle('font-semibold', isCurrent);
+        link.classList.toggle('translate-x-1', isCurrent);
+        link.classList.toggle('text-muted', !isCurrent);
+      });
+
+      if (progressFill && chapters.length) {
+        progressFill.style.height = `${Math.round(((activeIdx + 1) / chapters.length) * 100)}%`;
+      }
+    };
+
+    const scheduleScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(onScrollUpdate);
+    };
+    onScrollUpdate();
+    window.addEventListener('scroll', scheduleScroll, { passive: true });
+    window.addEventListener('resize', scheduleScroll);
+
+    // 3. Cursor-Responsive Spotlight, Micro-Tilt & Contextual Detail Sense
+    const cardCleanups: (() => void)[] = [];
+    infoCards.forEach((card) => {
+      const onMove = (e: PointerEvent) => {
+        const rect = card.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--cx', `${x.toFixed(0)}px`);
+        card.style.setProperty('--cy', `${y.toFixed(0)}px`);
+        if (!prefersReduced) {
+          const rx = ((0.5 - y / rect.height) * 4).toFixed(2);
+          const ry = ((x / rect.width - 0.5) * 4).toFixed(2);
+          card.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`;
+        }
+      };
+      const onEnter = () => {
+        const t = card.dataset.infoTitle;
+        const d = card.dataset.infoDetail;
+        if (senseTitle && t) senseTitle.textContent = t;
+        if (senseDetail && d) senseDetail.textContent = d;
+      };
+      const onLeave = () => {
+        card.style.transform = '';
+      };
+
+      card.addEventListener('pointermove', onMove);
+      card.addEventListener('pointerenter', onEnter);
+      card.addEventListener('pointerleave', onLeave);
+      cardCleanups.push(() => {
+        card.removeEventListener('pointermove', onMove);
+        card.removeEventListener('pointerenter', onEnter);
+        card.removeEventListener('pointerleave', onLeave);
+      });
+    });
+
+    aboutCleanup = () => {
+      io?.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleScroll);
+      window.removeEventListener('resize', scheduleScroll);
+      cardCleanups.forEach((fn) => fn());
+    };
+  }
+
+  document.addEventListener('astro:page-load', initAboutExperience);
+  document.addEventListener('astro:before-swap', () => {
+    if (aboutCleanup) {
+      aboutCleanup();
+      aboutCleanup = null;
+    }
+  });
+</script>

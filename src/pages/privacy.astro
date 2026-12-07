@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../config/site';
+---
+
+<BaseLayout title={`Privacy — ${siteConfig.profile.fullName}`}>
+  <section class="mx-auto max-w-3xl px-5 sm:px-8 pt-14 pb-20">
+    <p class="font-mono text-xs uppercase tracking-widest text-muted mb-3">Legal</p>
+    <h1 class="display-lg mb-8">Privacy Policy</h1>
+
+    <div class="editorial-prose">
+      <p>
+        This personal portfolio does not run invasive third-party advertising trackers or sell visitor data.
+      </p>
+      <h2>Information You Submit</h2>
+      <p>
+        If you reach out via the contact form, your name, email address, and message are used solely to reply to your inquiry.
+      </p>
+      <h2>Session Storage</h2>
+      <p>
+        A single browser session flag (<code>gxwr1_v3_intro_seen</code>) is stored locally in <code>sessionStorage</code> so the opening greeting animation only plays once per visit.
+      </p>
+      <h2>Contact</h2>
+      <p>
+        Questions? Email <a href={`mailto:${siteConfig.profile.email}`} class="underline">{siteConfig.profile.email}</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

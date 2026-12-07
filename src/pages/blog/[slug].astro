@@ -1,0 +1,52 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <article class="mx-auto max-w-3xl px-5 sm:px-8 pt-12 pb-20">
+    <a
+      href="/blog"
+      class="inline-flex items-center gap-2 font-mono text-xs text-muted hover:text-ink transition-colors"
+      data-reveal
+    >
+      <span>←</span>
+      <span>Back to blog</span>
+    </a>
+
+    <header class="mt-8 border-b border-hairline pb-8" data-reveal>
+      <div class="flex flex-wrap items-center gap-3 font-mono text-xs text-muted mb-4">
+        <span class="rounded-full border border-hairline bg-surface px-3 py-1 text-ink">
+          {post.data.tag}
+        </span>
+        <span>
+          {post.data.pubDate.toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+          })}
+        </span>
+        <span>·</span>
+        <span>{post.data.readTime}</span>
+      </div>
+
+      <h1 class="display-lg">{post.data.title}</h1>
+      <p class="mt-4 text-lg text-muted leading-relaxed">{post.data.description}</p>
+    </header>
+
+    <div class="editorial-prose mt-10" data-reveal>
+      <Content />
+    </div>
+  </article>
+</BaseLayout>

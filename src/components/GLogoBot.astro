@@ -1,0 +1,298 @@
+---
+import { siteConfig } from '../config/site';
+
+const qaItems = [
+  {
+    q: 'Who is Gowri?',
+    a: `${siteConfig.profile.fullName} (${siteConfig.profile.handle}) — ${siteConfig.profile.degree}, building applied AI, vision & full-stack software.`,
+  },
+  {
+    q: 'Core stack?',
+    a: 'Python, Java, React, Astro, Node.js, PyTorch, YOLO, OpenCV, Ollama, MongoDB & Convex.',
+  },
+  {
+    q: 'Internships?',
+    a: 'AI Intern at CODEC Technologies, Embedded ADAS Intern at EMERTXE, and Frontend UI Intern at TVK Technologies.',
+  },
+  {
+    q: 'Top projects?',
+    a: 'Hybrid Ollama+Cloud Chatbot, YOLO Defect Detection, Real-Time IPL Auction App & Attendance System.',
+  },
+  {
+    q: 'Contact details?',
+    a: `Email: ${siteConfig.profile.email} · WhatsApp: ${siteConfig.profile.whatsapp} · IG: ${siteConfig.profile.instagramHandle}`,
+  },
+];
+---
+
+<!-- Bottom-Right Floating 3D G-Logo Bot (hidden at initial landing; revealed once portrait & content appear) -->
+<div
+  id="g-bot-root"
+  class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end opacity-0 translate-y-4 pointer-events-none transition-all duration-500 ease-out"
+>
+  <!-- Transparent Panel with Dark Black Thin Technical Borders -->
+  <div
+    id="g-bot-panel"
+    role="dialog"
+    aria-label="Gxwr1 Quick Assistant"
+    class="hidden mb-3 w-[min(calc(100vw-2rem),336px)] bg-white/68 backdrop-blur-lg border border-black text-ink shadow-[0_12px_36px_rgba(0,0,0,0.08)]"
+  >
+    <!-- Technical Header -->
+    <div class="flex items-center justify-between border-b border-black/80 px-4 py-2.5">
+      <div class="flex items-center gap-2">
+        <span class="h-1.5 w-1.5 rounded-full bg-black"></span>
+        <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-black">
+          {siteConfig.profile.handle} · Assistant
+        </span>
+      </div>
+      <button
+        id="g-bot-close"
+        type="button"
+        aria-label="Close assistant"
+        class="font-mono text-xs text-black/70 hover:text-black transition-colors cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Answer Display -->
+    <div class="px-4 py-3.5 border-b border-black/80">
+      <p id="g-bot-q-label" class="font-mono text-[10px] uppercase tracking-wider text-black/65">
+        Quick Info
+      </p>
+      <p id="g-bot-answer" class="mt-1.5 text-xs font-medium leading-relaxed text-black">
+        Select a question below or download the full resume.
+      </p>
+    </div>
+
+    <!-- Predefined Simple Questions -->
+    <div class="p-3 flex flex-wrap gap-1.5 border-b border-black/80">
+      {qaItems.map((item, idx) => (
+        <button
+          type="button"
+          data-qa-q={item.q}
+          data-qa-a={item.a}
+          class:list={[
+            'g-bot-q-btn border border-black/80 bg-transparent px-2.5 py-1.5 font-mono text-[10px] text-black transition-colors hover:bg-black hover:text-white cursor-pointer',
+            idx === 0 ? 'ring-1 ring-black/40' : '',
+          ]}
+        >
+          {item.q}
+        </button>
+      ))}
+    </div>
+
+    <!-- Resume Download Action -->
+    <div class="p-3 flex items-center justify-between gap-2">
+      <a
+        href={siteConfig.profile.resumeUrl}
+        download="Gowri Sankar Resume.pdf"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex-1 inline-flex items-center justify-center gap-2 border border-black bg-transparent px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-black transition-colors hover:bg-black hover:text-white"
+      >
+        <span>Resume PDF</span>
+        <span>↓</span>
+      </a>
+      <a
+        href="/contact"
+        class="inline-flex items-center justify-center border border-black/80 bg-transparent px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-black transition-colors hover:bg-black hover:text-white"
+      >
+        Contact
+      </a>
+    </div>
+  </div>
+
+  <!-- 3D G-Logo Bot Trigger (full frameless floating 3D model) -->
+  <button
+    id="g-bot-trigger"
+    type="button"
+    aria-label="Open Gxwr1 quick assistant"
+    aria-expanded="false"
+    class="group relative flex h-[76px] w-[76px] sm:h-[84px] sm:w-[84px] items-center justify-center rounded-full bg-transparent transition-transform duration-300 hover:scale-105 cursor-pointer"
+    style="filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.2));"
+  >
+    <div id="g-bot-canvas-wrap" class="h-[76px] w-[76px] sm:h-[84px] sm:w-[84px] pointer-events-none [&>canvas]:!h-full [&>canvas]:!w-full"></div>
+  </button>
+</div>
+
+<script>
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+  let botCleanup: (() => void) | null = null;
+
+  function initGLogoBot() {
+    if (botCleanup) {
+      botCleanup();
+      botCleanup = null;
+    }
+
+    const root = document.getElementById('g-bot-root');
+    const trigger = document.getElementById('g-bot-trigger');
+    const panel = document.getElementById('g-bot-panel');
+    const closeBtn = document.getElementById('g-bot-close');
+    const canvasWrap = document.getElementById('g-bot-canvas-wrap');
+    const qLabel = document.getElementById('g-bot-q-label');
+    const answerEl = document.getElementById('g-bot-answer');
+    const qBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.g-bot-q-btn'));
+
+    if (!root || !trigger || !panel || !canvasWrap || canvasWrap.dataset.mounted === '1') return;
+    canvasWrap.dataset.mounted = '1';
+
+    // Panel Toggle
+    const togglePanel = (force?: boolean) => {
+      const willOpen = typeof force === 'boolean' ? force : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !willOpen);
+      trigger.setAttribute('aria-expanded', String(willOpen));
+    };
+
+    const setBotVisible = (visible: boolean) => {
+      root.classList.toggle('opacity-0', !visible);
+      root.classList.toggle('translate-y-4', !visible);
+      root.classList.toggle('pointer-events-none', !visible);
+      root.classList.toggle('opacity-100', visible);
+      root.classList.toggle('translate-y-0', visible);
+      root.classList.toggle('pointer-events-auto', visible);
+      if (!visible) togglePanel(false);
+    };
+
+    const isStoryHome = Boolean(document.getElementById('story-container'));
+    let revealTimer: number | null = null;
+    if (!isStoryHome) {
+      revealTimer = window.setTimeout(() => setBotVisible(true), 450);
+    } else if (window.scrollY > window.innerHeight * 0.65) {
+      setBotVisible(true);
+    } else {
+      setBotVisible(false);
+    }
+
+    const onBotReveal = () => setBotVisible(true);
+    const onBotHide = () => setBotVisible(false);
+    window.addEventListener('gbot:reveal', onBotReveal);
+    window.addEventListener('gbot:hide', onBotHide);
+
+    const onTriggerClick = () => togglePanel();
+    const onCloseClick = () => togglePanel(false);
+    trigger.addEventListener('click', onTriggerClick);
+    closeBtn?.addEventListener('click', onCloseClick);
+
+    qBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (qLabel) qLabel.textContent = btn.dataset.qaQ || 'Info';
+        if (answerEl) answerEl.textContent = btn.dataset.qaA || '';
+        qBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('bg-black', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-transparent', !active);
+          b.classList.toggle('text-black', !active);
+        });
+      });
+    });
+
+    // 3D G-Logo Mini WebGL Bot Renderer
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch {
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(84, 84);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    canvasWrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+    scene.environmentIntensity = 0.9;
+    roomEnv.dispose();
+
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+    camera.position.set(0, 0, 3.35);
+
+    const key = new THREE.DirectionalLight(0xffffff, 3.0);
+    key.position.set(-2, 2.5, 3);
+    scene.add(key);
+
+    const fill = new THREE.DirectionalLight(0xf4f4f5, 1.4);
+    fill.position.set(2, -1, 2.5);
+    scene.add(fill);
+
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+
+    new GLTFLoader().load('/models/g-logo.glb', (gltf) => {
+      const root = gltf.scene;
+      const box = new THREE.Box3().setFromObject(root);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.1);
+      root.position.sub(center);
+      root.scale.setScalar(1.45 / maxDim);
+
+      root.traverse((o) => {
+        if (o instanceof THREE.Mesh && o.material) {
+          const mat = (o.material as THREE.MeshStandardMaterial).clone();
+          mat.color.set('#0a0b0e');
+          mat.metalness = 0.86;
+          mat.roughness = 0.24;
+          mat.needsUpdate = true;
+          o.material = mat;
+        }
+      });
+
+      pivot.add(root);
+    });
+
+    let mx = 0;
+    let my = 0;
+    let smx = 0;
+    let smy = 0;
+    const onMove = (e: PointerEvent) => {
+      mx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      my = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+
+    let rafId = 0;
+    const clock = new THREE.Clock();
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      smx += (mx - smx) * 0.08;
+      smy += (my - smy) * 0.08;
+      pivot.rotation.y = smx * 0.65 + Math.sin(t * 1.1) * 0.18;
+      pivot.rotation.x = -smy * 0.3;
+      pivot.position.y = Math.sin(t * 2.2) * 0.05;
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    botCleanup = () => {
+      cancelAnimationFrame(rafId);
+      if (revealTimer) window.clearTimeout(revealTimer);
+      window.removeEventListener('gbot:reveal', onBotReveal);
+      window.removeEventListener('gbot:hide', onBotHide);
+      trigger.removeEventListener('click', onTriggerClick);
+      closeBtn?.removeEventListener('click', onCloseClick);
+      window.removeEventListener('pointermove', onMove);
+      renderer.dispose();
+      canvasWrap.innerHTML = '';
+      delete canvasWrap.dataset.mounted;
+    };
+  }
+
+  document.addEventListener('astro:page-load', initGLogoBot);
+  document.addEventListener('astro:before-swap', () => {
+    if (botCleanup) {
+      botCleanup();
+      botCleanup = null;
+    }
+  });
+</script>

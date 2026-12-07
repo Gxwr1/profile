@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Logo Viewer &amp; Shape Verifier</title>
+  <style>
+    :root {
+      --bg: #070b0f;
+      --panel: rgba(12, 18, 24, 0.78);
+      --border: rgba(0, 240, 220, 0.22);
+      --accent: #00e8d4;
+      --text: #e6eef4;
+      --muted: #8ea0ae;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #131c24 0%, #090d11 55%, #040608 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+    }
+    #ref-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    #ref-overlay img {
+      max-width: min(74vmin, 680px);
+      max-height: min(74vmin, 680px);
+      opacity: 0.36;
+      mix-blend-mode: screen;
+      border-radius: 8px;
+    }
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 232, 212, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(0, 232, 212, 0.35);
+    }
+    .badge.err {
+      background: rgba(255, 90, 90, 0.15);
+      color: #ff8a8a;
+      border-color: rgba(255, 90, 90, 0.4);
+    }
+    .stats {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+    .stats strong { color: var(--text); font-weight: 500; }
+    .ref-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+    }
+    .ref-card span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .ref-card img {
+      width: 96px;
+      height: 96px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .hud-bottom {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+    }
+    .bar {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .sep {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+    }
+    button, .file-label {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover, .file-label:hover {
+      background: rgba(0, 232, 212, 0.14);
+      border-color: rgba(0, 232, 212, 0.45);
+      color: #fff;
+    }
+    button.active {
+      background: rgba(0, 232, 212, 0.22);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    #glb-input { display: none; }
+    .hint {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+      z-index: 9;
+      text-align: center;
+      opacity: 0.8;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="ref-overlay"><img src="./Logo.png" alt="Reference Logo Overlay" /></div>
+
+  <div class="hud-top">
+    <div class="card">
+      <div class="title">
+        <span>3D Logo Model Viewer</span>
+        <span id="status-badge" class="badge">Loading…</span>
+      </div>
+      <div id="stats" class="stats">Initializing WebGL studio…</div>
+    </div>
+    <div class="card ref-card">
+      <img src="./Logo.png" alt="Original 2D Reference" />
+      <span>Reference (Logo.png)</span>
+    </div>
+  </div>
+
+  <div class="hint">Drag to orbit 360° &bull; Scroll to zoom &bull; Right-drag to pan &bull; Drop a .glb file to reload</div>
+
+  <div class="hud-bottom">
+    <div class="bar">
+      <button data-view="front" class="active">Front</button>
+      <button data-view="left34">3/4 Left</button>
+      <button data-view="right34">3/4 Right</button>
+      <button data-view="side">Side</button>
+      <button data-view="back">Back</button>
+      <button data-view="top">Top</button>
+      <div class="sep"></div>
+      <button id="btn-autorotate">Auto-Rotate</button>
+      <button id="btn-wireframe">Wireframe</button>
+      <button id="btn-rim" class="active">Teal Rim</button>
+      <button id="btn-overlay">Ref Overlay</button>
+      <label class="file-label" for="glb-input">Load GLB</label>
+      <input id="glb-input" type="file" accept=".glb,.gltf" />
+    </div>
+  </div>
+
+  <!-- Local file:// fallback data so double-clicking viewer.html works without CORS issues -->
+  <script src="./logo-data.js" onerror="/* optional when served over HTTP */"></script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const wrap = document.getElementById('canvas-wrap');
+    const statusBadge = document.getElementById('status-badge');
+    const statsEl = document.getElementById('stats');
+    const refOverlay = document.getElementById('ref-overlay');
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+
+    // Studio IBL environment so metallic surfaces reflect crisply from all angles
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+    scene.environmentIntensity = 0.62;
+    roomEnv.dispose();
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 50);
+    camera.position.set(0, 0, 3.8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 1.2;
+    controls.maxDistance = 10;
+
+    // Studio key + fill + back + cyan/teal rim lighting
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.7);
+    keyLight.position.set(-2.5, 2.4, 3.5);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xdbe8f4, 0.9);
+    fillLight.position.set(2.6, 1.2, 2.6);
+    scene.add(fillLight);
+
+    const backLight = new THREE.DirectionalLight(0xe6f2ff, 1.8);
+    backLight.position.set(1.5, 2.0, -3.5);
+    scene.add(backLight);
+
+    const rimGroup = new THREE.Group();
+    const tealLeft = new THREE.PointLight(0x00f5e0, 16.0, 12, 1.5);
+    tealLeft.position.set(-2.1, 0.4, -0.3);
+    rimGroup.add(tealLeft);
+
+    const tealBottomRight = new THREE.PointLight(0x00e6d2, 14.0, 12, 1.5);
+    tealBottomRight.position.set(1.7, -1.3, -0.3);
+    rimGroup.add(tealBottomRight);
+    scene.add(rimGroup);
+
+    // Subtle dark floor glow disc under logo
+    const floorGeo = new THREE.CircleGeometry(1.5, 64);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x030608,
+      roughness: 0.72,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.28,
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.82;
+    scene.add(floor);
+
+    let modelGroup = null;
+    let modelCenter = new THREE.Vector3();
+    let wireframeOn = false;
+    const loader = new GLTFLoader();
+
+    function applyLoadedGLTF(gltf, sourceLabel) {
+      if (modelGroup) {
+        scene.remove(modelGroup);
+      }
+      modelGroup = gltf.scene;
+
+      // Center model at origin cleanly
+      const box = new THREE.Box3().setFromObject(modelGroup);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      modelGroup.position.sub(center);
+
+      let meshCount = 0;
+      let vertCount = 0;
+      let triCount = 0;
+      const names = [];
+
+      modelGroup.traverse((child) => {
+        if (child.isMesh) {
+          meshCount++;
+          names.push(child.name || `Mesh_${meshCount}`);
+          const pos = child.geometry.attributes.position;
+          if (pos) vertCount += pos.count;
+          if (child.geometry.index) {
+            triCount += child.geometry.index.count / 3;
+          } else if (pos) {
+            triCount += pos.count / 3;
+          }
+          if (child.material) {
+            child.material.wireframe = wireframeOn;
+            child.material.envMapIntensity = 1.15;
+            child.material.needsUpdate = true;
+          }
+        }
+      });
+
+      scene.add(modelGroup);
+      floor.position.y = -size.y * 0.5 - 0.14;
+
+      // Fit camera distance to bounding sphere
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const dist = maxDim * 1.95;
+      modelCenter.set(0, 0, 0);
+      setView('front', dist);
+
+      statusBadge.textContent = 'Visible & Verified';
+      statusBadge.className = 'badge';
+      statsEl.innerHTML =
+        `<strong>Meshes:</strong> ${names.join(', ')} (${meshCount})<br/>` +
+        `<strong>Geometry:</strong> ${vertCount.toLocaleString()} verts &bull; ${Math.round(triCount).toLocaleString()} tris<br/>` +
+        `<strong>Bounds:</strong> ${size.x.toFixed(2)} &times; ${size.y.toFixed(2)} &times; ${size.z.toFixed(2)} (${sourceLabel})`;
+    }
+
+    function base64ToArrayBuffer(b64) {
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    async function loadInitialModel() {
+      // 1) Try HTTP fetch of ./logo.glb if not on file://
+      if (window.location.protocol !== 'file:') {
+        try {
+          const gltf = await loader.loadAsync('./logo.glb');
+          applyLoadedGLTF(gltf, 'logo.glb');
+          return;
+        } catch (err) {
+          console.warn('Direct fetch of ./logo.glb failed, trying embedded fallback:', err);
+        }
+      }
+      // 2) Fallback to ./logo-data.js (works under file:// double-click!)
+      if (window.__LOGO_GLB_B64__) {
+        const buf = base64ToArrayBuffer(window.__LOGO_GLB_B64__);
+        loader.parse(
+          buf,
+          '',
+          (gltf) => applyLoadedGLTF(gltf, 'logo.glb (local)'),
+          (err) => showLoadError(err)
+        );
+        return;
+      }
+      showLoadError(new Error('Could not load ./logo.glb (use an HTTP server or drop logo.glb here).'));
+    }
+
+    function showLoadError(err) {
+      console.error(err);
+      statusBadge.textContent = 'Load Error';
+      statusBadge.className = 'badge err';
+      statsEl.textContent = err?.message || 'Failed to load GLB model. Drag & drop logo.glb onto this window.';
+    }
+
+    let currentDist = 3.7;
+    function setView(mode, overrideDist) {
+      if (overrideDist) currentDist = overrideDist;
+      const d = currentDist;
+      const presets = {
+        front:   [0, 0, d],
+        left34:  [-d * 0.58, d * 0.22, d * 0.78],
+        right34: [ d * 0.58, -d * 0.16, d * 0.78],
+        side:    [ d * 0.96, 0.08, d * 0.22],
+        back:    [0, 0, -d],
+        top:     [0, d, 0.01],
+      };
+      const p = presets[mode] || presets.front;
+      camera.position.set(p[0], p[1], p[2]);
+      controls.target.copy(modelCenter);
+      controls.update();
+
+      document.querySelectorAll('button[data-view]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.view === mode);
+      });
+    }
+
+    document.querySelectorAll('button[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => setView(btn.dataset.view));
+    });
+
+    const btnAuto = document.getElementById('btn-autorotate');
+    btnAuto.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      controls.autoRotateSpeed = 2.0;
+      btnAuto.classList.toggle('active', controls.autoRotate);
+    });
+
+    const btnWire = document.getElementById('btn-wireframe');
+    btnWire.addEventListener('click', () => {
+      wireframeOn = !wireframeOn;
+      btnWire.classList.toggle('active', wireframeOn);
+      if (modelGroup) {
+        modelGroup.traverse((c) => {
+          if (c.isMesh && c.material) c.material.wireframe = wireframeOn;
+        });
+      }
+    });
+
+    const btnRim = document.getElementById('btn-rim');
+    btnRim.addEventListener('click', () => {
+      rimGroup.visible = !rimGroup.visible;
+      btnRim.classList.toggle('active', rimGroup.visible);
+    });
+
+    const btnOverlay = document.getElementById('btn-overlay');
+    let overlayOn = false;
+    btnOverlay.addEventListener('click', () => {
+      overlayOn = !overlayOn;
+      btnOverlay.classList.toggle('active', overlayOn);
+      refOverlay.style.display = overlayOn ? 'flex' : 'none';
+      if (overlayOn) setView('front');
+    });
+
+    function loadFileBuffer(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        loader.parse(
+          ev.target.result,
+          '',
+          (gltf) => applyLoadedGLTF(gltf, file.name),
+          (err) => showLoadError(err)
+        );
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById('glb-input').addEventListener('change', (e) => {
+      if (e.target.files?.[0]) loadFileBuffer(e.target.files[0]);
+    });
+
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files?.[0]) loadFileBuffer(e.dataTransfer.files[0]);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    loadInitialModel();
+    animate();
+  </script>
+</body>
+</html>

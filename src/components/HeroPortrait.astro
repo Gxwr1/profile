@@ -1,0 +1,447 @@
+---
+import { siteConfig } from '../config/site';
+
+interface Props {
+  baseSrc?: string;
+  revealSrc?: string;
+  alt?: string;
+}
+
+const {
+  baseSrc = siteConfig.profile.portraits.base,
+  revealSrc = siteConfig.profile.portraits.coat,
+  alt = siteConfig.profile.fullName,
+} = Astro.props;
+---
+
+<div
+  id="hero-portrait-stage"
+  class="relative aspect-[3/4] w-[min(74vw,310px)] sm:w-[min(44vw,360px)] lg:w-[385px] bg-white select-none portrait-fade-bottom will-change-transform"
+  data-base-src={baseSrc}
+  data-reveal-src={revealSrc}
+>
+  <!-- Instant SSR base portrait on pure white -->
+  <img
+    src={baseSrc}
+    alt={alt}
+    class="h-full w-full object-cover object-top pointer-events-none bg-white"
+    loading="eager"
+    decoding="async"
+  />
+
+  <!-- Interactive Three.js Scroll + Fluid Shader Canvas (starts transparent until textures render so SSR img shows immediately) -->
+  <canvas
+    id="hero-fluid-canvas"
+    class="absolute inset-0 h-full w-full cursor-pointer touch-none opacity-0 transition-opacity duration-300"
+    aria-label={alt}
+  ></canvas>
+</div>
+
+<script>
+  import * as THREE from 'three';
+
+  let cleanupFn: (() => void) | null = null;
+
+  function initHeroFluidPortrait() {
+    if (cleanupFn) {
+      cleanupFn();
+      cleanupFn = null;
+    }
+
+    const stage = document.getElementById('hero-portrait-stage');
+    const canvas = document.getElementById('hero-fluid-canvas') as HTMLCanvasElement | null;
+    if (!stage || !canvas) return;
+
+    const baseSrc = stage.dataset.baseSrc || '/img/Profile.avif';
+    const revealSrc = stage.dataset.revealSrc || '/img/Profile-Coat.avif';
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: false,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      canvas.style.display = 'none';
+      return;
+    }
+
+    renderer.setClearColor(0xffffff, 1);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    const simW = 280;
+    const simH = 372;
+    const rtOptions: THREE.RenderTargetOptions = {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: THREE.UnsignedByteType,
+      depthBuffer: false,
+      stencilBuffer: false,
+    };
+
+    let rtA = new THREE.WebGLRenderTarget(simW, simH, rtOptions);
+    let rtB = new THREE.WebGLRenderTarget(simW, simH, rtOptions);
+
+    const simScene = new THREE.Scene();
+    const simCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    const initMat = new THREE.ShaderMaterial({
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`,
+      fragmentShader: `precision highp float; void main() { gl_FragColor = vec4(0.0, 0.5, 0.5, 1.0); }`,
+    });
+    const simQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), initMat);
+    simScene.add(simQuad);
+    renderer.setRenderTarget(rtA);
+    renderer.render(simScene, simCamera);
+    renderer.setRenderTarget(rtB);
+    renderer.render(simScene, simCamera);
+    renderer.setRenderTarget(null);
+    initMat.dispose();
+
+    const simUniforms = {
+      uPrev: { value: rtA.texture },
+      uMouse: { value: new THREE.Vector2(-10, -10) },
+      uPrevMouse: { value: new THREE.Vector2(-10, -10) },
+      uMouseVel: { value: new THREE.Vector2(0, 0) },
+      uActive: { value: 0 },
+      uAspect: { value: simW / simH },
+      uTexel: { value: new THREE.Vector2(1 / simW, 1 / simH) },
+      uTime: { value: 0 },
+    };
+
+    const simMaterial = new THREE.ShaderMaterial({
+      uniforms: simUniforms,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+
+        uniform sampler2D uPrev;
+        uniform vec2 uMouse;
+        uniform vec2 uPrevMouse;
+        uniform vec2 uMouseVel;
+        uniform float uActive;
+        uniform float uAspect;
+        uniform vec2 uTexel;
+        uniform float uTime;
+
+        varying vec2 vUv;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float distToSegment(vec2 p, vec2 a, vec2 b) {
+          vec2 pa = p - a;
+          vec2 ba = b - a;
+          float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+          return length(pa - ba * h);
+        }
+
+        void main() {
+          vec4 cur = texture2D(uPrev, vUv);
+          vec2 vel = (cur.gb - 0.5) * 2.0;
+
+          float n1 = noise(vUv * 5.0 + vec2(uTime * 0.25, -uTime * 0.18));
+          float n2 = noise(vUv * 5.0 + vec2(-uTime * 0.2, uTime * 0.22) + 17.3);
+          vec2 curl = vec2(n1 - 0.5, n2 - 0.5) * 0.0045;
+
+          vec2 advectedUv = clamp(vUv - (vel * 0.018 + curl), 0.0, 1.0);
+          vec4 adv = texture2D(uPrev, advectedUv);
+
+          vec4 nUp = texture2D(uPrev, advectedUv + vec2(0.0, uTexel.y));
+          vec4 nDn = texture2D(uPrev, advectedUv - vec2(0.0, uTexel.y));
+          vec4 nLt = texture2D(uPrev, advectedUv - vec2(uTexel.x, 0.0));
+          vec4 nRt = texture2D(uPrev, advectedUv + vec2(uTexel.x, 0.0));
+          vec4 diffused = mix(adv, (nUp + nDn + nLt + nRt) * 0.25, 0.24);
+
+          float density = diffused.r * 0.985;
+          vec2 nextVel = (diffused.gb - 0.5) * 2.0 * 0.94;
+
+          if (uActive > 0.01) {
+            vec2 pScaled = vec2(vUv.x * uAspect, vUv.y);
+            vec2 aScaled = vec2(uPrevMouse.x * uAspect, uPrevMouse.y);
+            vec2 bScaled = vec2(uMouse.x * uAspect, uMouse.y);
+            float d = distToSegment(pScaled, aScaled, bScaled);
+
+            float speed = length(uMouseVel);
+            float radius = 0.125 + min(speed * 1.4, 0.065);
+            float splat = exp(-(d * d) / (radius * radius));
+
+            density = max(density, splat * uActive);
+            nextVel = clamp(nextVel + uMouseVel * splat * 9.5, vec2(-1.0), vec2(1.0));
+          }
+
+          gl_FragColor = vec4(clamp(density, 0.0, 1.0), nextVel * 0.5 + 0.5, 1.0);
+        }
+      `,
+    });
+    simQuad.material = simMaterial;
+
+    const displayScene = new THREE.Scene();
+    const displayCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    const loader = new THREE.TextureLoader();
+    let baseTex: THREE.Texture | null = null;
+    let revealTex: THREE.Texture | null = null;
+
+    const displayUniforms = {
+      uBaseTex: { value: null as THREE.Texture | null },
+      uRevealTex: { value: null as THREE.Texture | null },
+      uSimTex: { value: rtA.texture },
+      uResolution: { value: new THREE.Vector2(1, 1) },
+      uTexResolution: { value: new THREE.Vector2(3, 4) },
+      uTime: { value: 0 },
+      uScrollReveal: { value: 0 },
+    };
+
+    const displayMaterial = new THREE.ShaderMaterial({
+      uniforms: displayUniforms,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+
+        uniform sampler2D uBaseTex;
+        uniform sampler2D uRevealTex;
+        uniform sampler2D uSimTex;
+        uniform vec2 uResolution;
+        uniform vec2 uTexResolution;
+        uniform float uTime;
+        uniform float uScrollReveal;
+
+        varying vec2 vUv;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        vec2 getCoverUv(vec2 uv, vec2 res, vec2 texRes) {
+          float screenAspect = res.x / max(res.y, 1.0);
+          float texAspect = texRes.x / max(texRes.y, 1.0);
+          vec2 scale = vec2(1.0);
+          if (screenAspect > texAspect) {
+            scale.y = texAspect / screenAspect;
+          } else {
+            scale.x = screenAspect / texAspect;
+          }
+          vec2 centered = (uv - vec2(0.5, 1.0)) * scale + vec2(0.5, 1.0);
+          return clamp(centered, 0.0, 1.0);
+        }
+
+        void main() {
+          vec2 texUv = getCoverUv(vUv, uResolution, uTexResolution);
+
+          vec4 sim = texture2D(uSimTex, vUv);
+          float density = sim.r;
+          vec2 vel = (sim.gb - 0.5) * 2.0;
+
+          float eps = 0.01;
+          float dR = texture2D(uSimTex, vUv + vec2(eps, 0.0)).r;
+          float dU = texture2D(uSimTex, vUv + vec2(0.0, eps)).r;
+          vec2 grad = vec2(density - dR, density - dU);
+
+          float n = noise(vUv * 8.0 + uTime * 0.22);
+          float fluid = clamp(density + (n - 0.5) * 0.16 * smoothstep(0.03, 0.4, density), 0.0, 1.0);
+          float pointerReveal = smoothstep(0.16, 0.56, fluid);
+
+          // Organic upward + radial liquid wave driven by scroll progress (0 -> 1)
+          float radial = 1.0 - distance(vUv, vec2(0.5, 0.36)) * 0.9;
+          float scrollField = mix(vUv.y * 0.65 + radial * 0.35, 1.0, 0.15) + (n - 0.5) * 0.16;
+          float threshold = mix(1.25, -0.25, uScrollReveal);
+          float scrollWave = smoothstep(threshold - 0.18, threshold + 0.18, scrollField);
+          // Guarantee 0 at start and 1 at end
+          scrollWave = mix(scrollWave, 0.0, 1.0 - smoothstep(0.0, 0.04, uScrollReveal));
+          scrollWave = mix(scrollWave, 1.0, smoothstep(0.94, 1.0, uScrollReveal));
+
+          float revealFactor = max(pointerReveal, scrollWave);
+
+          // Subtle liquid surface refraction along the wave edge
+          float edgeBand = revealFactor * (1.0 - revealFactor) * 4.0;
+          vec2 waveRipple = vec2(cos(vUv.y * 12.0 + uTime * 1.4), sin(vUv.x * 12.0 - uTime * 1.2)) * 0.008 * edgeBand;
+          vec2 refractOffset = grad * 0.045 + vel * 0.01 * edgeBand + waveRipple;
+          vec2 distortedUv = clamp(texUv + refractOffset, 0.0, 1.0);
+
+          vec4 baseColor = texture2D(uBaseTex, distortedUv);
+          vec4 revealColor = texture2D(uRevealTex, distortedUv);
+
+          vec3 baseOnWhite = mix(vec3(1.0), baseColor.rgb, baseColor.a);
+          vec3 revealOnWhite = mix(vec3(1.0), revealColor.rgb, revealColor.a);
+          vec3 rgb = mix(baseOnWhite, revealOnWhite, revealFactor);
+
+          float fadeX = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+          float fadeY = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.95, vUv.y);
+          rgb = mix(vec3(1.0), rgb, fadeX * fadeY);
+
+          gl_FragColor = vec4(rgb, 1.0);
+        }
+      `,
+    });
+
+    const displayQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), displayMaterial);
+    displayScene.add(displayQuad);
+
+    let readyCount = 0;
+    const onTexReady = (tex: THREE.Texture) => {
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      readyCount += 1;
+      if (tex.image && tex.image.width && tex.image.height) {
+        displayUniforms.uTexResolution.value.set(tex.image.width, tex.image.height);
+      }
+    };
+
+    baseTex = loader.load(baseSrc, onTexReady);
+    revealTex = loader.load(revealSrc, onTexReady);
+    displayUniforms.uBaseTex.value = baseTex;
+    displayUniforms.uRevealTex.value = revealTex;
+
+    const resize = () => {
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      renderer.setSize(rect.width, rect.height, false);
+      displayUniforms.uResolution.value.set(rect.width, rect.height);
+    };
+    resize();
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(stage);
+
+    let pointerActive = 0;
+    let targetScrollReveal = 0;
+    const curMouse = new THREE.Vector2(0.5, 0.5);
+    const prevMouse = new THREE.Vector2(0.5, 0.5);
+    let hasMoved = false;
+
+    const updatePointer = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const ny = Math.min(1, Math.max(0, 1 - (e.clientY - rect.top) / rect.height));
+      if (!hasMoved) {
+        prevMouse.set(nx, ny);
+        hasMoved = true;
+      } else {
+        prevMouse.copy(curMouse);
+      }
+      curMouse.set(nx, ny);
+      pointerActive = 1.0;
+    };
+
+    const handleLeave = () => {
+      hasMoved = false;
+    };
+
+    const handleScrollReveal = (e: Event) => {
+      const detail = (e as CustomEvent<{ progress: number }>).detail;
+      if (typeof detail?.progress === 'number') {
+        targetScrollReveal = detail.progress;
+      }
+    };
+
+    canvas.addEventListener('pointermove', updatePointer);
+    canvas.addEventListener('pointerdown', updatePointer);
+    canvas.addEventListener('pointerleave', handleLeave);
+    window.addEventListener('hero:scroll-progress', handleScrollReveal);
+
+    const clock = new THREE.Clock();
+    let rafId = 0;
+
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      simUniforms.uActive.value = pointerActive;
+      simUniforms.uMouse.value.copy(curMouse);
+      simUniforms.uPrevMouse.value.copy(prevMouse);
+      simUniforms.uMouseVel.value.subVectors(curMouse, prevMouse);
+      simUniforms.uTime.value = elapsed;
+      simUniforms.uPrev.value = rtA.texture;
+
+      renderer.setRenderTarget(rtB);
+      renderer.render(simScene, simCamera);
+      renderer.setRenderTarget(null);
+
+      const temp = rtA;
+      rtA = rtB;
+      rtB = temp;
+
+      pointerActive *= 0.84;
+
+      // Smoothly damp scroll coat reveal
+      displayUniforms.uScrollReveal.value += (targetScrollReveal - displayUniforms.uScrollReveal.value) * 0.12;
+      displayUniforms.uSimTex.value = rtA.texture;
+      displayUniforms.uTime.value = elapsed;
+
+      if (readyCount >= 2) {
+        renderer.render(displayScene, displayCamera);
+        if (canvas.style.opacity !== '1') {
+          canvas.style.opacity = '1';
+        }
+      }
+    };
+    animate();
+
+    cleanupFn = () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      canvas.removeEventListener('pointermove', updatePointer);
+      canvas.removeEventListener('pointerdown', updatePointer);
+      canvas.removeEventListener('pointerleave', handleLeave);
+      window.removeEventListener('hero:scroll-progress', handleScrollReveal);
+      rtA.dispose();
+      rtB.dispose();
+      simQuad.geometry.dispose();
+      simMaterial.dispose();
+      displayQuad.geometry.dispose();
+      displayMaterial.dispose();
+      baseTex?.dispose();
+      revealTex?.dispose();
+      renderer.dispose();
+    };
+  }
+
+  document.addEventListener('astro:page-load', initHeroFluidPortrait);
+  document.addEventListener('astro:before-swap', () => {
+    if (cleanupFn) {
+      cleanupFn();
+      cleanupFn = null;
+    }
+  });
+</script>

@@ -1,0 +1,75 @@
+---
+import { siteConfig } from '../config/site';
+
+const chars = siteConfig.preloader.word.toUpperCase().split('');
+---
+
+<div
+  id="intro-preloader"
+  aria-hidden="true"
+  class="fixed inset-0 z-[100] flex items-center justify-center bg-obsidian text-white transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)]"
+  style="display: none;"
+>
+  <span
+    id="preloader-char"
+    class="select-none text-7xl sm:text-9xl md:text-[10rem] leading-none text-white"
+    data-chars={JSON.stringify(chars)}
+    data-fonts={JSON.stringify(siteConfig.preloader.fontVariants)}
+  >
+    {chars[0]}
+  </span>
+</div>
+
+<script is:inline>
+  (function () {
+    const el = document.getElementById('intro-preloader');
+    const charEl = document.getElementById('preloader-char');
+    if (!el || !charEl) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || sessionStorage.getItem('gxwr1_v3_intro_seen') === '1') {
+      el.remove();
+      return;
+    }
+
+    el.style.display = 'flex';
+    document.documentElement.style.overflow = 'hidden';
+
+    let chars = ['G', 'X', 'W', 'R', '1'];
+    let fonts = [];
+    try {
+      chars = JSON.parse(charEl.dataset.chars || '["G","X","W","R","1"]');
+      fonts = JSON.parse(charEl.dataset.fonts || '[]');
+    } catch (_) {}
+
+    const showStep = (idx) => {
+      charEl.textContent = chars[idx];
+      const variant = fonts[idx % Math.max(1, fonts.length)];
+      if (variant) {
+        charEl.style.fontFamily = variant.family;
+        charEl.style.fontWeight = variant.weight;
+        charEl.style.fontStyle = variant.style;
+        charEl.style.letterSpacing = variant.tracking;
+      }
+    };
+
+    let idx = 0;
+    showStep(0);
+
+    const stepMs = 155;
+    const timer = setInterval(() => {
+      idx += 1;
+      if (idx < chars.length) {
+        showStep(idx);
+      } else {
+        clearInterval(timer);
+        sessionStorage.setItem('gxwr1_v3_intro_seen', '1');
+        setTimeout(() => {
+          el.style.transform = 'translateY(-100%)';
+          document.documentElement.style.overflow = '';
+          setTimeout(() => el.remove(), 650);
+        }, 180);
+      }
+    }, stepMs);
+  })();
+</script>

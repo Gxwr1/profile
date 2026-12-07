@@ -1,0 +1,182 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { siteConfig } from '../config/site';
+import Preloader from '../components/Preloader.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import GLogoBot from '../components/GLogoBot.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  dark?: boolean;
+  noindex?: boolean;
+  hideChrome?: boolean;
+}
+
+const {
+  title = siteConfig.meta.siteName,
+  description = siteConfig.meta.description,
+  dark = false,
+  noindex = false,
+  hideChrome = false,
+} = Astro.props;
+const canonicalUrl = new URL(Astro.url.pathname, siteConfig.meta.url).toString();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=Syne:wght@700;800&family=Unbounded:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <ClientRouter />
+  </head>
+  <body class:list={['min-h-screen flex flex-col', dark ? 'theme-dark' : 'bg-paper text-ink']}>
+    {!hideChrome && <Preloader />}
+
+    <!-- Dark curtain transition overlay -->
+    <div
+      id="page-curtain"
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 z-50 bg-obsidian translate-y-full transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)]"
+    ></div>
+
+    {!hideChrome && (
+      <>
+        <!-- Soft top edge fade so scrolling content clears the transparent navbar without overlap -->
+        <div
+          aria-hidden="true"
+          class:list={[
+            'pointer-events-none fixed inset-x-0 top-0 z-30 h-20 bg-gradient-to-b to-transparent',
+            dark ? 'from-obsidian via-obsidian/85' : 'from-paper via-paper/85',
+          ]}
+        ></div>
+        <Navbar dark={dark} />
+      </>
+    )}
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    {!hideChrome && <Footer dark={dark} />}
+    {!hideChrome && <GLogoBot />}
+
+    <script>
+      import gsap from 'gsap';
+
+      document.addEventListener('astro:before-preparation', () => {
+        const curtain = document.getElementById('page-curtain');
+        if (!curtain) return;
+        curtain.classList.remove('translate-y-full', '-translate-y-full');
+        curtain.classList.add('translate-y-0');
+      });
+
+      document.addEventListener('astro:after-swap', () => {
+        const curtain = document.getElementById('page-curtain');
+        if (!curtain) return;
+        curtain.classList.remove('translate-y-0');
+        curtain.classList.add('-translate-y-full');
+        setTimeout(() => {
+          curtain.classList.remove('-translate-y-full');
+          curtain.classList.add('translate-y-full');
+        }, 520);
+      });
+
+      let scrollObserver: IntersectionObserver | null = null;
+
+      function initScrollReveals() {
+        if (scrollObserver) {
+          scrollObserver.disconnect();
+          scrollObserver = null;
+        }
+
+        const items = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+        if (!items.length) return;
+
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) {
+          items.forEach((el) => {
+            el.style.opacity = '1';
+          });
+          return;
+        }
+
+        // Above-the-fold reveals immediately with crisp stagger; lower items reveal on scroll
+        const immediate: HTMLElement[] = [];
+        const deferred: HTMLElement[] = [];
+
+        items.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight * 0.92) {
+            immediate.push(el);
+          } else {
+            el.style.opacity = '0';
+            deferred.push(el);
+          }
+        });
+
+        if (immediate.length) {
+          gsap.fromTo(
+            immediate,
+            { y: 24, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.75,
+              stagger: 0.08,
+              ease: 'power3.out',
+              clearProps: 'transform',
+            }
+          );
+        }
+
+        if (deferred.length) {
+          scrollObserver = new IntersectionObserver(
+            (entries) => {
+              const visible = entries
+                .filter((e) => e.isIntersecting)
+                .map((e) => e.target as HTMLElement);
+              if (!visible.length) return;
+
+              visible.forEach((t) => scrollObserver?.unobserve(t));
+              gsap.fromTo(
+                visible,
+                { y: 26, opacity: 0 },
+                {
+                  y: 0,
+                  opacity: 1,
+                  duration: 0.7,
+                  stagger: 0.07,
+                  ease: 'power3.out',
+                  clearProps: 'transform',
+                }
+              );
+            },
+            { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+          );
+
+          deferred.forEach((el) => scrollObserver?.observe(el));
+        }
+      }
+
+      document.addEventListener('astro:page-load', initScrollReveals);
+    </script>
+  </body>
+</html>

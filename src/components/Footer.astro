@@ -1,0 +1,153 @@
+---
+import { siteConfig } from '../config/site';
+
+interface Props {
+  dark?: boolean;
+}
+
+const { dark = false } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer
+  class:list={[
+    'border-t mt-24',
+    dark
+      ? 'border-obsidian-border bg-obsidian text-zinc-300'
+      : 'border-hairline bg-paper text-ink',
+  ]}
+>
+  <div class="mx-auto max-w-6xl px-5 sm:px-8 py-16">
+    {!dark && (
+      <div class="mb-14 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between border-b border-hairline pb-14">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-muted mb-3">
+            {siteConfig.profile.availability}
+          </p>
+          <h2 class="display-lg max-w-2xl">
+            Let's build something <span class="serif-italic">impactful.</span>
+          </h2>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a
+            href="/contact"
+            class="inline-flex items-center gap-3 bg-ink px-7 py-4 text-sm font-medium text-white transition-transform duration-300 hover:-translate-y-0.5"
+          >
+            <span>Get in touch</span>
+            <span>→</span>
+          </a>
+          <a
+            href={siteConfig.profile.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 border border-hairline px-6 py-4 text-sm font-medium text-ink transition-colors hover:border-ink"
+          >
+            <span>Resume PDF</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </div>
+    )}
+
+    <div class="grid grid-cols-1 gap-8 sm:grid-cols-3 text-sm">
+      <div>
+        <p class:list={['font-semibold mb-1.5', dark ? 'text-white' : 'text-ink']}>
+          {siteConfig.profile.fullName} ({siteConfig.profile.handle})
+        </p>
+        <p class:list={[dark ? 'text-zinc-400' : 'text-muted']}>
+          {siteConfig.profile.role}
+        </p>
+        <p class:list={['mt-1 font-mono text-xs', dark ? 'text-zinc-500' : 'text-muted']}>
+          {siteConfig.profile.location} · {siteConfig.profile.email}
+        </p>
+      </div>
+
+      <div>
+        <p class:list={['font-mono text-xs uppercase tracking-wider mb-3', dark ? 'text-zinc-500' : 'text-muted']}>
+          Navigation
+        </p>
+        <ul class="space-y-1.5">
+          {siteConfig.nav.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class:list={[
+                  'transition-colors',
+                  dark ? 'text-zinc-400 hover:text-white' : 'text-muted hover:text-ink',
+                ]}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+          <li>
+            <a
+              href="/privacy"
+              class:list={[
+                'transition-colors',
+                dark ? 'text-zinc-400 hover:text-white' : 'text-muted hover:text-ink',
+              ]}
+            >
+              Privacy
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <p class:list={['font-mono text-xs uppercase tracking-wider mb-3', dark ? 'text-zinc-500' : 'text-muted']}>
+          Profiles
+        </p>
+        <ul class="space-y-1.5">
+          {siteConfig.socials.map((s) => (
+            <li>
+              <a
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class:list={[
+                  'inline-flex items-center gap-1.5 transition-colors',
+                  dark ? 'text-zinc-400 hover:text-white' : 'text-muted hover:text-ink',
+                ]}
+              >
+                <span>{s.label}</span>
+                <span class="font-mono text-xs opacity-60">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div
+      class:list={[
+        'mt-12 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t pt-6 text-xs',
+        dark ? 'border-obsidian-border text-zinc-500' : 'border-hairline text-muted',
+      ]}
+    >
+      <p>© {year} {siteConfig.profile.fullName}. All rights reserved.</p>
+      <div class="flex items-center gap-4">
+        <button
+          id="replay-intro-btn"
+          type="button"
+          class="font-mono underline-offset-4 hover:underline cursor-pointer"
+        >
+          Replay Gxwr1 Intro
+        </button>
+        <a href="/privacy" class="hover:underline">Privacy</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  function setupReplayIntro() {
+    const btn = document.getElementById('replay-intro-btn');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      sessionStorage.removeItem('gxwr1_v3_intro_seen');
+      window.location.href = '/';
+    });
+  }
+  document.addEventListener('astro:page-load', setupReplayIntro);
+</script>
